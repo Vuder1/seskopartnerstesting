@@ -22,6 +22,8 @@ import AdminDocuments from './pages/admin/AdminDocuments.jsx'
 import AdminProjects from './pages/admin/AdminProjects.jsx'
 import AdminProjectDetail from './pages/admin/AdminProjectDetail.jsx'
 import AdminInquiries from './pages/admin/AdminInquiries.jsx'
+import ProposalsPage from './proposals/ProposalsPage.jsx'
+import { DEMO_ENABLED } from './demo/demoConfig.js'
 
 function useClientNav() {
   const { ui } = useLocale()
@@ -79,7 +81,9 @@ export default function App() {
             </RequireAdmin>
           }
         >
-          <Route index element={<Navigate to="users" replace />} />
+          <Route index element={<Navigate to={DEMO_ENABLED ? 'proposals/a' : 'users'} replace />} />
+          {DEMO_ENABLED && <Route path="proposals" element={<Navigate to="a" replace />} />}
+          {DEMO_ENABLED && <Route path="proposals/:variant" element={<ProposalsPage />} />}
           <Route path="users" element={<RequireAdminPermission perm="users"><AdminUsers /></RequireAdminPermission>} />
           <Route path="accounts" element={<RequireAdminPermission perm="users"><AdminAccounts /></RequireAdminPermission>} />
           <Route path="firms" element={<RequireAdminPermission perm="firms"><AdminFirms /></RequireAdminPermission>} />

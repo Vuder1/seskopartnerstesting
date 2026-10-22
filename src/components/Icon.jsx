@@ -27,6 +27,13 @@ const P = {
   activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,
   eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></>,
   upload: <path d="M12 16V4m0 0L8 8m4-4l4 4M5 20h14" />,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  pencil: <><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></>,
+  flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  box: <><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5v-9z" /><path d="M3 7.5l9 4.5 9-4.5M12 12v9" /></>,
+  layers: <><path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 13l9 5 9-5" /></>,
+  camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
   firm: <><path d="M4 21V9l8-5 8 5v12" /><path d="M9 21v-6h6v6M8 11h.01M12 11h.01M16 11h.01" /></>,
 }
 

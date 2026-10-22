@@ -3,6 +3,7 @@ import AppShell from '../../layouts/AppShell.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useLocale } from '../../context/LocaleContext.jsx'
+import { DEMO_ENABLED } from '../../demo/demoConfig.js'
 
 const HEADERS = {
   inquiries: ['Inquiry center', 'Inquiries', "Submissions from the Contact forms on seskostudio.com and seskoarchitecture.com land here. Convert a new inquiry into a tracked project, or archive it if it doesn't need one."],
@@ -19,13 +20,14 @@ export default function AdminLayout() {
   const { pathname } = useLocation()
 
   const navItems = [
+    ...(DEMO_ENABLED ? [{ to: '/admin/proposals', label: ui.nav.proposals, icon: 'layers' }] : []),
     { to: '/admin/inquiries', label: ui.nav.inquiries, icon: 'inbox', perm: 'inquiries' },
     { to: '/admin/users', label: ui.nav.users, icon: 'users', perm: 'users' },
     { to: '/admin/accounts', label: ui.nav.admins, icon: 'shield', perm: 'users' },
     { to: '/admin/firms', label: ui.nav.firms, icon: 'firm', perm: 'firms' },
     { to: '/admin/documents', label: ui.nav.adminDocs, icon: 'file', perm: 'documents' },
     { to: '/admin/projects', label: ui.nav.projects, icon: 'projects', perm: 'projects' },
-  ].filter((item) => user?.[`perm_${item.perm}`])
+  ].filter((item) => !item.perm || user?.[`perm_${item.perm}`])
 
   const parts = pathname.split('/').filter(Boolean)
   const section = parts[1] || ''
@@ -34,7 +36,7 @@ export default function AdminLayout() {
 
   return (
     <AppShell nav={navItems}>
-      <PageHeader eyebrow={eyebrow} title={title} subtitle={subtitle} />
+      {section !== 'proposals' && <PageHeader eyebrow={eyebrow} title={title} subtitle={subtitle} />}
       <Outlet />
     </AppShell>
   )

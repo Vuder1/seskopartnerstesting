@@ -4,7 +4,7 @@ export const ui = {
   en: {
     brandTitle: 'Partner Portal',
     brandSub: 'Project collaboration workspace',
-    nav: { dashboard: 'Dashboard', projects: 'Projects', documents: 'Download Center', specs: 'Technical Specs', inquiries: 'Inquiries', users: 'Users', admins: 'Admins', firms: 'Firms', adminDocs: 'Documents', logout: 'Log out' },
+    nav: { proposals: 'Proposals', dashboard: 'Dashboard', projects: 'Projects', documents: 'Download Center', specs: 'Technical Specs', inquiries: 'Inquiries', users: 'Users', admins: 'Admins', firms: 'Firms', adminDocs: 'Documents', logout: 'Log out' },
     roles: { admin: 'Internal team', client: 'Partner' },
     roleEyebrow: { admin: 'Internal', client: 'Partner' },
     teamName: 'SESKO team',
@@ -41,7 +41,7 @@ export const ui = {
   pl: {
     brandTitle: 'Portal Partnerski',
     brandSub: 'Przestrzeń współpracy przy projektach',
-    nav: { dashboard: 'Panel', projects: 'Projekty', documents: 'Do pobrania', specs: 'Specyfikacje', inquiries: 'Zapytania', users: 'Użytkownicy', admins: 'Administratorzy', firms: 'Firmy', adminDocs: 'Dokumenty', logout: 'Wyloguj' },
+    nav: { proposals: 'Propozycje', dashboard: 'Panel', projects: 'Projekty', documents: 'Do pobrania', specs: 'Specyfikacje', inquiries: 'Zapytania', users: 'Użytkownicy', admins: 'Administratorzy', firms: 'Firmy', adminDocs: 'Dokumenty', logout: 'Wyloguj' },
     roles: { admin: 'Zespół wewnętrzny', client: 'Partner' },
     roleEyebrow: { admin: 'Wewnętrzny', client: 'Partner' },
     teamName: 'Zespół SESKO',
