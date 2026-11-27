@@ -4,6 +4,7 @@ import PageHeader from '../../components/PageHeader.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useLocale } from '../../context/LocaleContext.jsx'
 import { DEMO_ENABLED } from '../../demo/demoConfig.js'
+import { HubStoreProvider } from '../../proposals/hubStore.jsx'
 
 const HEADERS = {
   inquiries: ['Inquiry center', 'Inquiries', "Submissions from the Contact forms on seskostudio.com and seskoarchitecture.com land here. Convert a new inquiry into a tracked project, or archive it if it doesn't need one."],
@@ -37,7 +38,7 @@ export default function AdminLayout() {
   return (
     <AppShell nav={navItems}>
       {section !== 'proposals' && <PageHeader eyebrow={eyebrow} title={title} subtitle={subtitle} />}
-      <Outlet />
+      {DEMO_ENABLED ? <HubStoreProvider><Outlet /></HubStoreProvider> : <Outlet />}
     </AppShell>
   )
 }

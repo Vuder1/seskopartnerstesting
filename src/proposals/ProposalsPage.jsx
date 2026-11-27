@@ -21,7 +21,6 @@ function Inner({ variant }) {
     { key: 'b', label: c.tabs.b },
     { key: 'c', label: c.tabs.c },
     { key: 'roadmap', label: c.tabs.roadmap },
-    { key: 'today', label: c.tabs.today },
   ]
 
   return (
@@ -33,7 +32,7 @@ function Inner({ variant }) {
           className="min-w-max"
           items={tabs}
           value={variant}
-          onChange={(key) => navigate(key === 'today' ? '/admin/projects/1' : `/admin/proposals/${key}`)}
+          onChange={(key) => navigate(`/admin/proposals/${key}`)}
         />
       </div>
 
@@ -54,12 +53,13 @@ function Inner({ variant }) {
 }
 
 // Demo-only page: three layouts for the project edit page + the rollout plan.
-// The provider sits above the tab switch so edits survive moving between tabs.
+// All tabs show sample project 1 from the shared demo store (AdminLayout), so
+// edits made here also show up in the Projects tab.
 export default function ProposalsPage() {
   const { variant } = useParams()
   if (!VARIANTS[variant]) return <Navigate to="/admin/proposals/a" replace />
   return (
-    <HubProvider>
+    <HubProvider projectId={1}>
       <Inner variant={variant} />
     </HubProvider>
   )

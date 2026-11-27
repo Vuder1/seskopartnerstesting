@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { STAGE_CODES } from './copy.js'
-import { cutAllowed, currentStage, daysUntil, kickoffChecksDone, useHub } from './hubStore.jsx'
+import { ROLES, cutAllowed, currentStage, daysUntil, kickoffChecksDone, projectProgress, stageFraction, useHub } from './hubStore.jsx'
+
+// Inside a view-only stage or tile every input renders as plain text.
+export const ReadOnlyCtx = createContext(false)
 
 // ---------- formatting ----------
 export const localeTag = (locale) => (locale === 'pl' ? 'pl-PL' : 'en-GB')
@@ -22,6 +25,17 @@ export const timeAgo = (ts, locale) => {
 const DATE_FIELDS = ['cnc_start', 'ready_at_plant', 'container_pickup', 'eta']
 const fmtField = (key, v, locale) => (DATE_FIELDS.includes(key) ? fmtDate(v, locale) : key === 'value' ? fmtMoney(v, locale) : key === 'queue' ? `#${v}` : String(v))
 
+export const tileLabel = (tile, c) => tile.label || (tile.labelKey && c.tileLabels[tile.labelKey]) || c.fields[tile.field] || '-'
+export const tileRead = (tile, p) => (tile.field === 'qa' ? p.qa.done : tile.field ? p[tile.field] : tile.value)
+export const tileTotalRead = (tile, p) => (tile.field === 'qa' ? p.qa.total : tile.total)
+export function fmtTileValue(type, v, locale, unit, total) {
+  if (type === 'date') return fmtDate(v, locale)
+  if (type === 'money') return fmtMoney(v, locale)
+  if (type === 'progress') return total === undefined ? String(v ?? 0) : `${v ?? 0} / ${total ?? 0}`
+  if (v === '' || v === null || v === undefined) return '-'
+  return unit ? `${v} ${unit}` : String(v)
+}
+
 export function describeEvent(ev, c, locale) {
   switch (ev.kind) {
     case 'field': return `${c.fields[ev.key]}: ${fmtField(ev.key, ev.from, locale)} → ${fmtField(ev.key, ev.to, locale)}`
@@ -33,6 +47,12 @@ export function describeEvent(ev, c, locale) {
     case 'container': return c.events.container(`${ev.no}: ${c.containers.status[ev.to]}`)
     case 'containerAdded': return c.events.containerAdded
     case 'note': return c.events.note(ev.noteKind === 'client' ? c.client_visible : c.internal)
+    case 'tile': return `${tileLabel(ev.tile, c)}: ${fmtTileValue(ev.tileType, ev.from, locale)} → ${fmtTileValue(ev.tileType, ev.to, locale)}`
+    case 'tileTotal': return c.events.tileTotal(tileLabel(ev.tile, c), ev.from, ev.to)
+    case 'tileAdded': return c.events.tileAdded(tileLabel(ev.tile, c))
+    case 'tileRemoved': return c.events.tileRemoved(tileLabel(ev.tile, c))
+    case 'tileRenamed': return c.events.tileRenamed(tileLabel(ev.tile, c), ev.to)
+    case 'tileAccess': return c.events.tileAccess(tileLabel(ev.tile, c), c.roles[ev.role], c.access[ev.level])
     default: return ''
   }
 }
@@ -72,7 +92,9 @@ export function Panel({ eyebrow, title, right, children, className = '' }) {
 }
 
 // ---------- click-to-edit ----------
-export function Editable({ value, onSave, type = 'text', display, placeholder = '-', big = false, wrap = false, disabled = false, className = '' }) {
+export function Editable({ value, onSave, type = 'text', display, placeholder = '-', big = false, wrap = false, disabled: disabledProp = false, className = '' }) {
+  const readOnly = useContext(ReadOnlyCtx)
+  const disabled = disabledProp || readOnly
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
@@ -85,7 +107,7 @@ export function Editable({ value, onSave, type = 'text', display, placeholder = 
     else setDraft(value)
   }
 
-  if (disabled) return <span className={`inline-block py-1 ${big ? 'text-[22px] font-extrabold tracking-[-0.03em]' : 'text-[13px] font-bold'} text-navy ${className}`}>{display ?? (value || placeholder)}</span>
+  if (disabled) return <span className={`inline-block max-w-full ${wrap ? 'break-words' : ''} py-1 ${big ? 'text-[22px] font-extrabold tracking-[-0.03em]' : 'text-[13px] font-bold'} text-navy ${className}`}>{display ?? (value || placeholder)}</span>
 
   if (editing) {
     return (
@@ -117,6 +139,7 @@ export function Editable({ value, onSave, type = 'text', display, placeholder = 
 }
 
 export function NoteBox({ label, tag, tagTone, value, onSave, placeholder, rows = 4 }) {
+  const readOnly = useContext(ReadOnlyCtx)
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
   return (
@@ -128,16 +151,17 @@ export function NoteBox({ label, tag, tagTone, value, onSave, placeholder, rows 
       <textarea
         rows={rows}
         value={draft}
-        placeholder={placeholder}
+        placeholder={readOnly ? '-' : placeholder}
+        readOnly={readOnly}
         onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => draft !== value && onSave(draft)}
-        className="w-full resize-y rounded-[10px] border border-line bg-white px-3 py-2 text-[13px] leading-relaxed focus:border-navy-2 focus:outline-none focus:ring-2 focus:ring-navy/10"
+        onBlur={() => !readOnly && draft !== value && onSave(draft)}
+        className={`w-full resize-y rounded-[10px] border border-line px-3 py-2 text-[13px] leading-relaxed focus:border-navy-2 focus:outline-none focus:ring-2 focus:ring-navy/10 ${readOnly ? 'bg-surface-soft text-muted' : 'bg-white'}`}
       />
     </div>
   )
 }
 
-export function StatusSwitch({ value, onChange, size = 'md' }) {
+export function StatusSwitch({ value, onChange, size = 'md', disabled = false }) {
   const { c } = useHub()
   const tone = { pending: 'text-muted', in_progress: 'text-accent-600', done: 'text-ok' }
   return (
@@ -146,9 +170,10 @@ export function StatusSwitch({ value, onChange, size = 'md' }) {
         <button
           key={s}
           type="button"
+          disabled={disabled}
           onClick={() => onChange(s)}
-          className={`rounded-lg font-bold transition-colors ${size === 'sm' ? 'h-7 px-2.5 text-[11px]' : 'h-8 px-3 text-[12px]'} ${
-            value === s ? `bg-white shadow-[0_2px_9px_rgba(26,45,66,0.08)] ${tone[s]}` : 'text-muted hover:text-navy'
+          className={`rounded-lg font-bold transition-colors disabled:cursor-default ${size === 'sm' ? 'h-7 px-2.5 text-[11px]' : 'h-8 px-3 text-[12px]'} ${
+            value === s ? `bg-white shadow-[0_2px_9px_rgba(26,45,66,0.08)] ${tone[s]}` : disabled ? 'text-muted/60' : 'text-muted hover:text-navy'
           }`}
         >
           {c.status[s]}
@@ -158,7 +183,8 @@ export function StatusSwitch({ value, onChange, size = 'md' }) {
   )
 }
 
-export function Checkbox({ checked, onChange, label, disabled }) {
+export function Checkbox({ checked, onChange, label, disabled: disabledProp }) {
+  const disabled = useContext(ReadOnlyCtx) || disabledProp
   return (
     <label className={`flex items-center gap-3 rounded-[10px] border border-line px-3 py-2.5 text-[13px] font-semibold ${disabled ? 'bg-surface-soft text-muted' : 'cursor-pointer bg-white text-navy hover:border-navy/30'}`}>
       <span className={`grid h-5 w-5 flex-none place-items-center rounded-md border ${checked ? 'border-ok bg-ok text-white' : 'border-line bg-white'}`}>
@@ -204,8 +230,11 @@ export function StageStepper({ selected, onSelect }) {
 
 // ---------- gate banner ----------
 export function GateBanner({ withActions = true }) {
-  const { project, c, approveSD, exceptionSD } = useHub()
+  const { project, c, approveSD, exceptionSD, role, stageLevel } = useHub()
   const allowed = cutAllowed(project)
+  // Client approval belongs to stage 03; the exception is the owner's call.
+  const canApprove = !!project.sd.releasedBy && (!stageLevel || stageLevel('03') === 'edit')
+  const canException = !role || role === 'owner'
   if (allowed) {
     return (
       <div className="flex items-start gap-3 rounded-xl border border-ok/25 bg-ok-soft px-4 py-3">
@@ -229,10 +258,10 @@ export function GateBanner({ withActions = true }) {
           </p>
         </div>
       </div>
-      {withActions && (
+      {withActions && (canApprove || canException) && (
         <div className="mt-3 flex flex-wrap gap-2 pl-7">
-          <button type="button" onClick={approveSD} className="btn-primary !px-3.5 !py-2 !shadow-none">{c.gate.approve}</button>
-          <button type="button" onClick={exceptionSD} className="btn-outline-dark !px-3.5 !py-2">{c.gate.exception}</button>
+          {canApprove && <button type="button" onClick={approveSD} className="btn-primary !px-3.5 !py-2 !shadow-none">{c.gate.approve}</button>}
+          {canException && <button type="button" onClick={exceptionSD} className="btn-outline-dark !px-3.5 !py-2">{c.gate.exception}</button>}
         </div>
       )}
     </div>
@@ -281,9 +310,10 @@ export function AttentionList() {
 }
 
 export function EventFeed({ limit = 8 }) {
-  const { events, c, locale } = useHub()
+  const { events, c, locale, role } = useHub()
+  if (role !== 'owner') return null
   return (
-    <Panel eyebrow={c.log} className="!p-4">
+    <Panel eyebrow={c.log} right={<Tag tone="warn"><Icon name="lock" className="h-2.5 w-2.5" />{c.logOwnerOnly}</Tag>} className="!p-4">
       <p className="-mt-2 mb-3 text-[11px] text-muted-2">{c.logHint}</p>
       <ol className="relative grid gap-3">
         {events.slice(0, limit).map((e) => (
@@ -329,3 +359,61 @@ export function DateCard({ field, label }) {
 }
 
 export { cutAllowed, currentStage, daysUntil, kickoffChecksDone }
+
+// ---------- roles ----------
+export function RoleSwitch({ className = '' }) {
+  const { c, role, setRole } = useHub()
+  return (
+    <div className={`flex min-w-0 flex-wrap items-center gap-2 ${className}`}>
+      <span className="eyebrow">{c.viewAs}</span>
+      <div className="max-w-full overflow-x-auto">
+        <div className="inline-grid grid-flow-col gap-0.5 rounded-[10px] border border-line bg-[#d3dce7] p-0.5" role="group" aria-label={c.viewAs}>
+          {ROLES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={role === r}
+              onClick={() => setRole(r)}
+              className={`h-8 whitespace-nowrap rounded-lg px-3 text-[12px] font-bold transition-colors ${role === r ? 'bg-white text-navy shadow-[0_2px_9px_rgba(26,45,66,0.08)]' : 'text-muted hover:text-navy'}`}
+            >
+              {c.roles[r]}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---------- roadmap bar (stage progress at a glance) ----------
+export function RoadmapBar({ project, c }) {
+  const done = STAGE_CODES.filter((code) => project.stages[code].status === 'done').length
+  const pct = Math.round(projectProgress(project) * 100)
+  const cur = currentStage(project)
+  const finished = done === STAGE_CODES.length
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate text-[13px] font-extrabold text-navy">
+          {finished ? c.board.complete : `${cur} · ${stageName(c, cur)}`}
+        </p>
+        <span className="flex-none text-[18px] font-extrabold leading-none tracking-[-0.03em] text-navy">{pct}%</span>
+      </div>
+      <ol className="mt-2.5 grid grid-cols-7 gap-1" aria-label={c.board.roadmap}>
+        {STAGE_CODES.map((code) => {
+          const st = project.stages[code].status
+          const f = stageFraction(project, code)
+          return (
+            <li key={code} title={`${code} ${stageName(c, code)} - ${c.status[st]}`}>
+              <span className="block h-2 overflow-hidden rounded-full bg-line">
+                <span className={`block h-full rounded-full ${st === 'done' ? 'bg-navy' : 'bg-accent-500'}`} style={{ width: `${Math.round(f * 100)}%` }} />
+              </span>
+              <span className={`mt-1 block text-center text-[9px] font-extrabold ${st === 'in_progress' ? 'text-accent-600' : st === 'done' ? 'text-navy' : 'text-muted-2'}`}>{code}</span>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="mt-1 text-[11px] text-muted-2">{c.board.stagesDone(done, STAGE_CODES.length)}</p>
+    </div>
+  )
+}

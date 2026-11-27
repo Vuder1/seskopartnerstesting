@@ -23,6 +23,7 @@ import AdminProjects from './pages/admin/AdminProjects.jsx'
 import AdminProjectDetail from './pages/admin/AdminProjectDetail.jsx'
 import AdminInquiries from './pages/admin/AdminInquiries.jsx'
 import ProposalsPage from './proposals/ProposalsPage.jsx'
+import ProjectsBoard, { ProjectWorkbenchPage } from './proposals/ProjectsBoard.jsx'
 import { DEMO_ENABLED } from './demo/demoConfig.js'
 
 function useClientNav() {
@@ -81,15 +82,15 @@ export default function App() {
             </RequireAdmin>
           }
         >
-          <Route index element={<Navigate to={DEMO_ENABLED ? 'proposals/a' : 'users'} replace />} />
-          {DEMO_ENABLED && <Route path="proposals" element={<Navigate to="a" replace />} />}
+          <Route index element={<Navigate to={DEMO_ENABLED ? 'projects' : 'users'} replace />} />
+          {DEMO_ENABLED && <Route path="proposals" element={<Navigate to="b" replace />} />}
           {DEMO_ENABLED && <Route path="proposals/:variant" element={<ProposalsPage />} />}
           <Route path="users" element={<RequireAdminPermission perm="users"><AdminUsers /></RequireAdminPermission>} />
           <Route path="accounts" element={<RequireAdminPermission perm="users"><AdminAccounts /></RequireAdminPermission>} />
           <Route path="firms" element={<RequireAdminPermission perm="firms"><AdminFirms /></RequireAdminPermission>} />
           <Route path="documents" element={<RequireAdminPermission perm="documents"><AdminDocuments /></RequireAdminPermission>} />
-          <Route path="projects" element={<RequireAdminPermission perm="projects"><AdminProjects /></RequireAdminPermission>} />
-          <Route path="projects/:id" element={<RequireAdminPermission perm="projects"><AdminProjectDetail /></RequireAdminPermission>} />
+          <Route path="projects" element={<RequireAdminPermission perm="projects">{DEMO_ENABLED ? <ProjectsBoard /> : <AdminProjects />}</RequireAdminPermission>} />
+          <Route path="projects/:id" element={<RequireAdminPermission perm="projects">{DEMO_ENABLED ? <ProjectWorkbenchPage /> : <AdminProjectDetail />}</RequireAdminPermission>} />
           <Route path="inquiries" element={<RequireAdminPermission perm="inquiries"><AdminInquiries /></RequireAdminPermission>} />
         </Route>
 
