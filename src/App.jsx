@@ -24,6 +24,7 @@ import AdminProjectDetail from './pages/admin/AdminProjectDetail.jsx'
 import AdminInquiries from './pages/admin/AdminInquiries.jsx'
 import ProposalsPage from './proposals/ProposalsPage.jsx'
 import ProjectsBoard, { ProjectWorkbenchPage } from './proposals/ProjectsBoard.jsx'
+import StoragePage from './proposals/StoragePage.jsx'
 import { DEMO_ENABLED } from './demo/demoConfig.js'
 
 function useClientNav() {
@@ -85,6 +86,7 @@ export default function App() {
           <Route index element={<Navigate to={DEMO_ENABLED ? 'projects' : 'users'} replace />} />
           {DEMO_ENABLED && <Route path="proposals" element={<Navigate to="b" replace />} />}
           {DEMO_ENABLED && <Route path="proposals/:variant" element={<ProposalsPage />} />}
+          {DEMO_ENABLED && <Route path="storage" element={<RequireAdminPermission perm="projects"><StoragePage /></RequireAdminPermission>} />}
           <Route path="users" element={<RequireAdminPermission perm="users"><AdminUsers /></RequireAdminPermission>} />
           <Route path="accounts" element={<RequireAdminPermission perm="users"><AdminAccounts /></RequireAdminPermission>} />
           <Route path="firms" element={<RequireAdminPermission perm="firms"><AdminFirms /></RequireAdminPermission>} />

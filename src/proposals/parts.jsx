@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { STAGE_CODES } from './copy.js'
-import { ROLES, cutAllowed, currentStage, daysUntil, kickoffChecksDone, projectProgress, stageFraction, useHub } from './hubStore.jsx'
+import { ROLES, cutAllowed, currentStage, daysUntil, freeQty, kickoffChecksDone, projectProgress, stageFraction, useHub, useHubStore } from './hubStore.jsx'
 
 // Inside a view-only stage or tile every input renders as plain text.
 export const ReadOnlyCtx = createContext(false)
@@ -270,8 +270,13 @@ export function GateBanner({ withActions = true }) {
 
 // ---------- attention + change log ----------
 export function useAttention() {
-  const { project, events, c, locale } = useHub()
+  const { project, projectId, events, c, locale, inventory = [] } = useHub()
   const items = []
+  // Stock allocated to this project that the plant does not have yet.
+  if (STAGE_CODES.slice(0, 4).some((code) => project.stages[code].status !== 'done')) {
+    inventory.filter((it) => it.alloc[projectId] && freeQty(it) < 0).forEach((it) =>
+      items.push({ key: 'inv' + it.id, tone: 'warn', text: c.storage.shortAttention(it.name, -freeQty(it), it.unit), tag: c.storage.storageTag }))
+  }
   if (project.kickoff.locked && project.sd.releasedBy && !project.sd.approvedBy && !project.sd.exception) {
     items.push({ key: 'sd', tone: 'warn', text: c.nextLines.approve, tag: stageName(c, '03') })
   }
@@ -362,7 +367,7 @@ export { cutAllowed, currentStage, daysUntil, kickoffChecksDone }
 
 // ---------- roles ----------
 export function RoleSwitch({ className = '' }) {
-  const { c, role, setRole } = useHub()
+  const { c, role, setRole } = useHubStore()
   return (
     <div className={`flex min-w-0 flex-wrap items-center gap-2 ${className}`}>
       <span className="eyebrow">{c.viewAs}</span>

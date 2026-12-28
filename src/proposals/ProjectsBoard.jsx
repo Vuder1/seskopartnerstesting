@@ -60,7 +60,7 @@ export default function ProjectsBoard() {
   const store = useHubStore()
   const { order, c, role } = store
   const navigate = useNavigate()
-  const canCreate = role === 'owner' || role === 'sales'
+  const canCreate = role === 'owner' || role === 'salesEng'
 
   return (
     <HubProvider projectId={order[0]}>

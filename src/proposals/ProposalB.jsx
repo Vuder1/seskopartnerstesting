@@ -23,18 +23,22 @@ function Row({ label, children, internal }) {
 }
 
 function Notes({ code }) {
-  const { project, c, setStageNote } = useHub()
+  const { project, c, role, setStageNote } = useHub()
+  const ro = useContext(ReadOnlyCtx)
   const st = project.stages[code]
+  // Production does not talk to the client directly, so it cannot write client-visible notes.
   return (
     <div className="mt-4 grid gap-4 border-t border-line pt-4 md:grid-cols-2">
-      <NoteBox label={c.notes} tag={c.client_visible} tagTone="ok" rows={3} value={st.client} placeholder={c.notePlaceholder} onSave={(t) => setStageNote(code, 'client', t)} />
+      <ReadOnlyCtx.Provider value={ro || role === 'production'}>
+        <NoteBox label={c.notes} tag={c.client_visible} tagTone="ok" rows={3} value={st.client} placeholder={c.notePlaceholder} onSave={(t) => setStageNote(code, 'client', t)} />
+      </ReadOnlyCtx.Provider>
       <NoteBox label={c.notes} tag={c.internal} tagTone="warn" rows={3} value={st.internal} placeholder={c.notePlaceholder} onSave={(t) => setStageNote(code, 'internal', t)} />
     </div>
   )
 }
 
 function StageBody({ code }) {
-  const { project: p, c, locale, setField, toggleKickoffCheck, lockKickoff, toggleFab, bumpQA, setContainerStatus, setContainerPacking, addContainer, approveSD } = useHub()
+  const { project: p, c, locale, role, setField, toggleKickoffCheck, lockKickoff, toggleFab, bumpQA, setContainerStatus, setContainerPacking, addContainer, approveSD } = useHub()
   const ro = useContext(ReadOnlyCtx)
   const checksDone = kickoffChecksDone(p)
 
@@ -114,8 +118,13 @@ function StageBody({ code }) {
             </span>
           </Row>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <Checkbox label={c.fab.bom} checked={p.fab.bom} onChange={() => toggleFab('bom')} />
-            <Checkbox label={c.fab.programs} checked={p.fab.programs} onChange={() => toggleFab('programs')} />
+            {/* The BOM is the window drawer's job; CNC programs are production's. */}
+            <ReadOnlyCtx.Provider value={!(role === 'owner' || role === 'salesEng')}>
+              <Checkbox label={c.fab.bom} checked={p.fab.bom} onChange={() => toggleFab('bom')} />
+            </ReadOnlyCtx.Provider>
+            <ReadOnlyCtx.Provider value={!(role === 'owner' || role === 'production')}>
+              <Checkbox label={c.fab.programs} checked={p.fab.programs} onChange={() => toggleFab('programs')} />
+            </ReadOnlyCtx.Provider>
           </div>
         </>
       )

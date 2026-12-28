@@ -11,7 +11,9 @@ const dayMs = 864e5
 const iso = (d) => d.toISOString().slice(0, 10)
 const plusDays = (n) => iso(new Date(Date.now() + n * dayMs))
 
-export const ROLES = ['owner', 'sales', 'engineering', 'production', 'logistics']
+// Sales and Engineering are one role (the window drawer is also the trader).
+// There is no Finance role.
+export const ROLES = ['owner', 'salesEng', 'production', 'logistics']
 export const STAFF_ROLES = ROLES.filter((r) => r !== 'owner')
 export const LEVELS = ['none', 'view', 'edit']
 
@@ -24,35 +26,39 @@ export const FIELD_IMPACT = {
 // Fields frozen once the Kickoff is locked.
 export const KICKOFF_FIELDS = ['m2', 'system', 'glass', 'ral']
 
-// Default stage access per job role. The owner always sees and edits everything.
+// Default stage access per job role (handoff, section 2). The owner always
+// sees and edits everything.
+// - Sales + Engineering owns RFQ -> Shop drawings, never starts the cut.
+// - Production runs File-to-fab and Assembly & QA; does not change the released set.
+// - Logistics runs Packing & freight and aftercare shipments; never sees CNC programs.
 const seedStageAccess = () => ({
-  sales: { '01': 'edit', '02': 'edit', '03': 'view', '04': 'none', '05': 'none', '06': 'view', '07': 'edit' },
-  engineering: { '01': 'none', '02': 'edit', '03': 'edit', '04': 'edit', '05': 'view', '06': 'none', '07': 'view' },
-  production: { '01': 'none', '02': 'view', '03': 'view', '04': 'edit', '05': 'edit', '06': 'edit', '07': 'none' },
-  logistics: { '01': 'none', '02': 'none', '03': 'none', '04': 'view', '05': 'view', '06': 'edit', '07': 'view' },
+  salesEng: { '01': 'edit', '02': 'edit', '03': 'edit', '04': 'view', '05': 'view', '06': 'view', '07': 'edit' },
+  production: { '01': 'none', '02': 'view', '03': 'view', '04': 'edit', '05': 'edit', '06': 'view', '07': 'none' },
+  logistics: { '01': 'none', '02': 'none', '03': 'view', '04': 'none', '05': 'view', '06': 'edit', '07': 'edit' },
 })
 
-const A = (sales, engineering, production, logistics) => ({ sales, engineering, production, logistics })
+const A = (salesEng, production, logistics) => ({ salesEng, production, logistics })
 const mkTile = (id, group, type, spec) => ({
   id, group, type, label: null, labelKey: null, field: null, value: null, total: null, unit: null, pinned: false,
-  access: A('view', 'view', 'view', 'view'), ...spec,
+  access: A('view', 'view', 'view'), ...spec,
 })
 
 // Tiles are the "key facts / key dates" squares. A tile either points at a
 // project field (so the stage sections and the tile stay in sync) or holds
 // its own value (a custom tile someone added).
 const defaultTiles = () => [
-  mkTile('t1', 'facts', 'number', { field: 'm2', unit: 'm²', pinned: true, access: A('view', 'edit', 'view', 'view') }),
-  mkTile('t2', 'facts', 'text', { field: 'system', pinned: true, access: A('view', 'edit', 'view', 'none') }),
-  mkTile('t3', 'facts', 'text', { field: 'glass', access: A('view', 'edit', 'view', 'none') }),
-  mkTile('t4', 'facts', 'text', { field: 'ral', access: A('view', 'edit', 'view', 'none') }),
-  mkTile('t5', 'facts', 'progress', { field: 'qa', labelKey: 'produced', pinned: true, access: A('view', 'view', 'edit', 'view') }),
-  mkTile('t6', 'facts', 'money', { field: 'value', access: A('edit', 'none', 'none', 'none') }),
-  mkTile('t7', 'facts', 'text', { field: 'po', access: A('edit', 'none', 'none', 'none') }),
-  mkTile('t8', 'dates', 'date', { field: 'cnc_start', pinned: true, access: A('view', 'view', 'edit', 'none') }),
-  mkTile('t9', 'dates', 'date', { field: 'ready_at_plant', access: A('view', 'none', 'edit', 'view') }),
-  mkTile('t10', 'dates', 'date', { field: 'container_pickup', pinned: true, access: A('view', 'none', 'view', 'edit') }),
-  mkTile('t11', 'dates', 'date', { field: 'eta', pinned: true, access: A('view', 'none', 'none', 'edit') }),
+  mkTile('t1', 'facts', 'number', { field: 'm2', unit: 'm²', pinned: true, access: A('edit', 'view', 'view') }),
+  mkTile('t2', 'facts', 'text', { field: 'system', pinned: true, access: A('edit', 'view', 'none') }),
+  mkTile('t3', 'facts', 'text', { field: 'glass', access: A('edit', 'view', 'none') }),
+  mkTile('t4', 'facts', 'text', { field: 'ral', access: A('edit', 'view', 'none') }),
+  mkTile('t5', 'facts', 'progress', { field: 'qa', labelKey: 'produced', pinned: true, access: A('view', 'edit', 'view') }),
+  mkTile('t6', 'facts', 'money', { field: 'value', access: A('edit', 'none', 'none') }),
+  mkTile('t7', 'facts', 'text', { field: 'po', access: A('edit', 'none', 'none') }),
+  mkTile('t8', 'dates', 'date', { field: 'cnc_start', pinned: true, access: A('view', 'edit', 'none') }),
+  // The two freight dates are always visible; ready-at-plant is confirmed jointly.
+  mkTile('t9', 'dates', 'date', { field: 'ready_at_plant', pinned: true, access: A('view', 'edit', 'edit') }),
+  mkTile('t10', 'dates', 'date', { field: 'container_pickup', pinned: true, access: A('view', 'view', 'edit') }),
+  mkTile('t11', 'dates', 'date', { field: 'eta', pinned: true, access: A('view', 'none', 'edit') }),
 ]
 
 const STATUS_CHAR = { d: 'done', i: 'in_progress', '-': 'pending' }
@@ -89,7 +95,7 @@ function seedProjects() {
       { id: 1, channel: 'mail', subject: 'RE: Shop drawings rev B', from: 'Tom Rivera (client)', last: 'Could you confirm RAL 7016 for the sliding units?', waitingDays: 3 },
       { id: 2, channel: 'whatsapp', subject: 'Packing photos - container 1', from: 'Plant', last: '12 photos added to container 1.', waitingDays: 0 },
     ],
-    extraTiles: [mkTile('t12', 'facts', 'text', { labelKey: 'siteContact', value: 'Tom Rivera, +1 347 555 0134', access: A('view', 'none', 'none', 'edit') })],
+    extraTiles: [mkTile('t12', 'facts', 'text', { labelKey: 'siteContact', value: 'Tom Rivera, +1 347 555 0134', access: A('view', 'none', 'edit') })],
   })
   // Rev B is released but the client has not approved it yet - cutting is blocked.
   northgate.sd = { releasedBy: 'Marek Kowalski (engineering)', approvedBy: null, exception: null }
@@ -131,6 +137,40 @@ function seedProjects() {
       containers: [container('MSKU 765501-8', 'picked', 11)],
     }),
   }
+}
+
+// ---------- storage / inventory ----------
+// Physical stock at the plant. Allocations come from released BOMs; free =
+// on hand - allocated. A negative free quantity is a shortage to sort out
+// before File-to-fab.
+const item = (id, cat, name, unit, loc, batch, onHand, alloc = {}, onOrder = 0, minFree = 0) =>
+  ({ id, cat, name, unit, loc, batch, onHand, alloc, onOrder, consumed: 0, minFree })
+
+const seedInventory = () => [
+  item('i1', 'profiles', 'Reynaers CW 50 mullion 6.5 m', 'bars', 'A-01-2', 'RY-2611-044', 180, { 1: 120 }, 0, 20),
+  item('i2', 'profiles', 'Reynaers MasterLine 8 frame 6.5 m', 'bars', 'A-01-3', 'RY-2610-118', 140, { 1: 60 }, 0, 20),
+  item('i3', 'profiles', 'Aluprof MB-86 SI frame 6 m', 'bars', 'A-02-1', 'AP-2611-207', 96, { 2: 110 }, 40, 15),
+  item('i4', 'profiles', 'Reynaers CS 77 sash 6.5 m', 'bars', 'A-02-4', 'RY-2609-331', 210, { 3: 150 }, 0, 20),
+  item('i5', 'glass', '44.2 / 16 argon / 33.1 low-E', 'panes', 'G-01', 'GL-2612-019', 64, { 1: 96 }, 96, 0),
+  item('i6', 'glass', '4 / 16 / 4 / 16 / 4 low-E', 'panes', 'G-02', 'GL-2611-087', 120, { 2: 80 }, 0, 10),
+  item('i7', 'glass', '55.2 / 16 argon / 44.2 low-E', 'panes', 'G-03', 'GL-2610-152', 40, { 3: 35 }, 0, 4),
+  item('i8', 'hardware', 'Roto NT tilt-turn set', 'sets', 'H-04-1', 'RT-2611-560', 300, { 3: 120, 1: 40 }, 0, 50),
+  item('i9', 'hardware', 'Lift-slide HS hardware set', 'sets', 'H-04-3', 'HS-2610-012', 10, { 5: 12 }, 6, 2),
+  item('i10', 'hardware', 'EPDM glazing gasket', 'm', 'H-07-2', 'EP-2611-903', 1200, { 1: 640, 3: 380 }, 0, 200),
+  item('i11', 'units', '622 11th Ave - finished units', 'units', 'P-01', 'QA-622-0029', 29, { 3: 29 }, 0, 0),
+  item('i12', 'units', '218 Front Street - finished units', 'units', 'P-02', 'QA-218-0040', 9, { 4: 9 }, 0, 0),
+  item('i13', 'crates', 'ISPM-15 crate, vertical, empty', 'crates', 'C-yard', 'CR-2611', 18, { 3: 8 }, 12, 6),
+  item('i14', 'crates', 'Packed crate - 218 Front Street', 'crates', 'C-dock-1', 'CR-218-0009', 9, { 4: 9 }, 0, 0),
+]
+
+export const allocated = (it) => Object.values(it.alloc).reduce((a, b) => a + b, 0)
+export const freeQty = (it) => it.onHand - allocated(it)
+export const stockState = (it) => {
+  const free = freeQty(it)
+  if (free < 0) return 'short'
+  if (it.minFree > 0 && free <= it.minFree) return 'low'
+  if (free === 0 && allocated(it) > 0) return 'reserved'
+  return 'ok'
 }
 
 const mk = (n, minutes, extra) => ({ id: n, ts: Date.now() - minutes * 60000, author: 'Marek Kowalski', ack: true, ...extra })
@@ -184,11 +224,49 @@ function blankProject(name, client) {
   })
 }
 
+function storageReducer(state, a) {
+  const log = (text) => [{ id: state.seq + 1, ts: a.ts, author: 'You (demo)', ...text }, ...state.storageLog]
+  const patch = (fn) => state.inventory.map((it) => (it.id === a.id ? fn(it) : it))
+  const it = state.inventory.find((x) => x.id === a.id)
+  const done = (inventory, entry) => ({ ...state, inventory, storageLog: entry ? log(entry) : state.storageLog, seq: state.seq + 1, savedAt: a.ts })
+  switch (a.type) {
+    case 'invAdjust': {
+      const n = Math.max(0, a.value)
+      if (!it || n === it.onHand) return state
+      return done(patch((x) => ({ ...x, onHand: n })), { kind: 'adjust', name: it.name, unit: it.unit, from: it.onHand, to: n })
+    }
+    case 'invConsume': {
+      const n = Math.min(a.qty, it?.onHand ?? 0)
+      if (!it || n <= 0) return state
+      return done(patch((x) => ({ ...x, onHand: x.onHand - n, consumed: x.consumed + n })), { kind: 'consume', name: it.name, unit: it.unit, qty: n })
+    }
+    case 'invReceive': {
+      if (!it || it.onOrder <= 0) return state
+      return done(patch((x) => ({ ...x, onHand: x.onHand + x.onOrder, onOrder: 0 })), { kind: 'receive', name: it.name, unit: it.unit, qty: it.onOrder })
+    }
+    case 'invField':
+      if (!it || it[a.key] === a.value) return state
+      return done(patch((x) => ({ ...x, [a.key]: a.value })), { kind: 'field', name: it.name, key: a.key, from: it[a.key], to: a.value })
+    case 'invAdd': {
+      const next = item(`i${a.ts}`, a.cat, a.name, a.unit, a.loc || '-', '-', Math.max(0, a.onHand || 0))
+      return done([...state.inventory, next], { kind: 'add', name: a.name, unit: a.unit, qty: next.onHand })
+    }
+    default:
+      return state
+  }
+}
+
 function reducer(state, a) {
   switch (a.type) {
     case 'role': return { ...state, role: a.role }
     case 'stageAccess':
       return { ...state, stageAccess: { ...state.stageAccess, [a.role]: { ...state.stageAccess[a.role], [a.code]: a.level } } }
+    case 'invAdjust':
+    case 'invConsume':
+    case 'invReceive':
+    case 'invAdd':
+    case 'invField':
+      return storageReducer(state, a)
     case 'addProject':
       return {
         ...state,
@@ -313,7 +391,14 @@ function reducer(state, a) {
 
 const initState = () => {
   const projects = seedProjects()
-  return { projects, order: Object.keys(projects).map(Number), events: seedEvents(), seq: 0, savedAt: null, role: 'owner', stageAccess: seedStageAccess() }
+  return {
+    projects, order: Object.keys(projects).map(Number), events: seedEvents(), seq: 0, savedAt: null, role: 'owner', stageAccess: seedStageAccess(),
+    inventory: seedInventory(),
+    storageLog: [
+      { id: -1, ts: Date.now() - 3 * 3600e3, author: 'Piotr (plant)', kind: 'consume', name: 'Reynaers CS 77 sash 6.5 m', unit: 'bars', qty: 24 },
+      { id: -2, ts: Date.now() - 26 * 3600e3, author: 'Kasia (logistics)', kind: 'receive', name: 'ISPM-15 crate, vertical, empty', unit: 'crates', qty: 10 },
+    ],
+  }
 }
 
 const StoreCtx = createContext(null)
@@ -337,6 +422,11 @@ export function useHubStore() {
     locale,
     setRole: (role) => dispatch({ type: 'role', role }),
     setStageAccess: (role, code, level) => dispatch({ type: 'stageAccess', role, code, level }),
+    adjustStock: (id, value) => dispatch({ type: 'invAdjust', id, value, ts: Date.now() }),
+    consumeStock: (id, qty) => dispatch({ type: 'invConsume', id, qty, ts: Date.now() }),
+    receiveStock: (id) => dispatch({ type: 'invReceive', id, ts: Date.now() }),
+    setStockField: (id, key, value) => dispatch({ type: 'invField', id, key, value, ts: Date.now() }),
+    addStockItem: (fields) => dispatch({ type: 'invAdd', ...fields, ts: Date.now() }),
     addProject: () => {
       const id = Math.max(0, ...state.order) + 1
       dispatch({ type: 'addProject', id, name: c.board.newName, client: c.board.newClient, ts: Date.now() })
@@ -387,6 +477,7 @@ export function HubProvider({ projectId = 1, children }) {
     setRole: store.setRole,
     stageAccess: store.stageAccess,
     setStageAccess: store.setStageAccess,
+    inventory: store.inventory,
     stageLevel: (code) => accessLevel(store.role, Object.fromEntries(STAFF_ROLES.map((r) => [r, store.stageAccess[r][code]]))),
     tileLevel: (tile) => tileLevel(store.role, tile),
     c: store.c,
