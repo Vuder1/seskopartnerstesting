@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { STAGE_CODES } from './copy.js'
-import { ROLES, cutAllowed, currentStage, daysUntil, freeQty, kickoffChecksDone, projectProgress, stageFraction, useHub, useHubStore } from './hubStore.jsx'
+import { ROLES, cutAllowed, currentStage, daysUntil, kickoffChecksDone, projectProgress, stageFraction, useHub, useHubStore } from './hubStore.jsx'
 
 // Inside a view-only stage or tile every input renders as plain text.
 export const ReadOnlyCtx = createContext(false)
@@ -70,7 +70,7 @@ export function ImpactPill({ impact }) {
 }
 
 export function Tag({ children, tone = 'muted' }) {
-  const tones = { muted: 'bg-[#eef1f5] text-muted', warn: 'bg-amber-50 text-amber-700', ok: 'bg-ok-soft text-ok', accent: 'bg-accent-soft text-accent-600' }
+  const tones = { muted: 'bg-[#eef1f5] text-muted', navy: 'bg-navy-soft text-navy', warn: 'bg-amber-50 text-amber-700', ok: 'bg-ok-soft text-ok', accent: 'bg-accent-soft text-accent-600' }
   return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] ${tones[tone]}`}>{children}</span>
 }
 
@@ -270,13 +270,8 @@ export function GateBanner({ withActions = true }) {
 
 // ---------- attention + change log ----------
 export function useAttention() {
-  const { project, projectId, events, c, locale, inventory = [] } = useHub()
+  const { project, events, c, locale } = useHub()
   const items = []
-  // Stock allocated to this project that the plant does not have yet.
-  if (STAGE_CODES.slice(0, 4).some((code) => project.stages[code].status !== 'done')) {
-    inventory.filter((it) => it.alloc[projectId] && freeQty(it) < 0).forEach((it) =>
-      items.push({ key: 'inv' + it.id, tone: 'warn', text: c.storage.shortAttention(it.name, -freeQty(it), it.unit), tag: c.storage.storageTag }))
-  }
   if (project.kickoff.locked && project.sd.releasedBy && !project.sd.approvedBy && !project.sd.exception) {
     items.push({ key: 'sd', tone: 'warn', text: c.nextLines.approve, tag: stageName(c, '03') })
   }

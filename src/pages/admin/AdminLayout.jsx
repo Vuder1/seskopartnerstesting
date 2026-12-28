@@ -13,7 +13,7 @@ const HEADERS = {
   firms: ['Directory', 'Firms', 'Partner firms their accounts and projects belong to.'],
   documents: ['Document center', 'Documents', 'Upload brochures and technical specifications and control which partners can see them.'],
   projects: ['Project center', 'Projects', 'Create projects, review AI-drafted requests and follow every stage.'],
-  storage: ['Plant', 'Storage', 'Stock at the plant: profiles, glass, hardware, finished units waiting for packing, and crates.'],
+  storage: ['Plant', 'Storage', 'Raw material at the plant: profile bars, glass and accessories. Internal only.'],
 }
 
 export default function AdminLayout() {
